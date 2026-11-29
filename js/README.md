@@ -73,6 +73,15 @@ about three times the speed. At quality 1 and low bitrates the stream has a
 lower samplerate than the input, and a call to `encode` can return no frame,
 or several.
 
+Upgrading from 1.x
+------------------
+
+- The package is an ES module, with no CommonJS build. Node.js 16 or later.
+- `quality` defaults to 1. `quality: 0` keeps the speed of 1.x.
+- `encode` can return no frame, or several, and `close` encodes the last
+  1057 samples, which 1.x dropped.
+- The output is 1 dB quieter: 1.x was 1 dB too loud.
+
 Building
 --------
 
