@@ -5,8 +5,8 @@
 #include "huffman.h"
 #include "kernels_body.h"
 #include "l3bitstream.h"
-#include "shine.h"
 #include "reservoir.h"
+#include "shine.h"
 #include "tables.h"
 #include "types.h"
 
