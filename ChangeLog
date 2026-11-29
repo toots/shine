@@ -1,4 +1,4 @@
-4.0.0 ()
+4.0.0 (2026-11-29)
 =====
 New:
 * A psychoacoustic model (`doc/psy/`) behind a quality setting:
