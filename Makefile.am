@@ -1,5 +1,5 @@
 EXTRA_DIST = ChangeLog README.md README.old libshine.sym js tests/golden.txt \
-             tests/wasm.mjs tests/golden-sets.sh tools/generate_tables.c tools/generate_psy_tables.c \
+             tests/wasm.mjs tests/golden-sets.sh tests/compat-warnings.sh tools/generate_tables.c tools/generate_psy_tables.c \
              tools/check-no-float.sh tools/quality-report.sh tools/compare_pcm.c \
              tools/quality-gate.sh tools/quality-corpus.sh \
              tools/cost-report.sh
@@ -32,7 +32,7 @@ libshine_la_SOURCES  = $(CORE_SOURCES) src/lib/psy.c
 
 libshine_la_LDFLAGS  = -no-undefined -version-info 4:0:0 -export-symbols $(srcdir)/libshine.sym
 libshine_ladir       = ${prefix}/include/shine
-libshine_la_HEADERS  = src/lib/layer3.h
+libshine_la_HEADERS  = src/lib/shine.h src/lib/layer3.h
 
 bin_PROGRAMS     = shineenc
 shineenc_SOURCES = src/bin/main.c src/bin/wave.c
@@ -42,10 +42,11 @@ shineenc_LDADD   = libshine.la
 # _SOURCES line below.
 TEST_BINARIES  = tests/config tests/framing tests/flush tests/wave tests/cli \
                  tests/golden tests/level tests/reservoir tests/psy_model \
-                 tests/resample tests/kernels tests/info tests/gapless
+                 tests/resample tests/kernels tests/info tests/gapless \
+                 tests/compat
 check_PROGRAMS = $(TEST_BINARIES)
 # tests/golden under each kernel set.
-TESTS          = $(TEST_BINARIES) tests/golden-sets.sh
+TESTS          = $(TEST_BINARIES) tests/golden-sets.sh tests/compat-warnings.sh
 TEST_HELPERS   = tests/helpers.c tests/helpers.h
 LDADD          = libshine.la
 AM_CPPFLAGS    = -I$(srcdir)/src/lib
@@ -60,6 +61,11 @@ tests_level_SOURCES   = tests/level.c $(TEST_HELPERS)
 tests_reservoir_SOURCES = tests/reservoir.c $(TEST_HELPERS)
 tests_info_SOURCES    = tests/info.c $(TEST_HELPERS)
 tests_gapless_SOURCES = tests/gapless.c $(TEST_HELPERS)
+
+# 3.x code through layer3.h: its deprecation warnings are checked by
+# tests/compat-warnings.sh.
+tests_compat_SOURCES  = tests/compat.c
+tests_compat_CFLAGS   = $(AM_CFLAGS) -w
 
 # Built from the library's sources, to reach the model's internals.
 tests_psy_model_SOURCES = tests/psy_model.c $(CORE_SOURCES)
@@ -78,6 +84,7 @@ tests_resample_CFLAGS  = $(AM_CFLAGS)
 tests_resample_LDADD   = -lm
 
 AM_TESTS_ENVIRONMENT = SHINEENC='$(abs_top_builddir)/shineenc'; export SHINEENC; \
+                       CC='$(CC)'; export CC; \
                        SHINE_GOLDEN='$(abs_top_srcdir)/tests/golden.txt'; export SHINE_GOLDEN;
 
 pkgconfigdir = $(libdir)/pkgconfig
@@ -95,7 +102,7 @@ WASM_EXPORTS = malloc free shine_check_config shine_js_init \
 if HAVE_WASM
 wasm: $(JS_DIST)/shine.wasm $(JS_DIST)/shine_wasm.mjs $(JS_DIST)/shine.mjs
 
-$(JS_DIST)/shine.wasm: $(WASM_SOURCES) $(noinst_HEADERS) src/lib/layer3.h
+$(JS_DIST)/shine.wasm: $(WASM_SOURCES) $(noinst_HEADERS) src/lib/shine.h
 	@$(MKDIR_P) $(JS_DIST)
 	sources=; for source in $(WASM_SOURCES); do \
 	  sources="$$sources $(srcdir)/$$source"; done; \

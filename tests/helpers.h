@@ -1,7 +1,7 @@
 #ifndef TESTS_HELPERS_H
 #define TESTS_HELPERS_H
 
-#include <layer3.h>
+#include <shine.h>
 #include <stddef.h>
 
 #define MP3_DECODER_DELAY 529

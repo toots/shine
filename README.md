@@ -20,7 +20,7 @@ How to use?
 The encoding API should be quite straight forward:
 
 ```c
-#include <shine/layer3.h>
+#include <shine/shine.h>
 
 shine_config_t config;
 

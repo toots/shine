@@ -5,7 +5,7 @@
 #include "huffman.h"
 #include "l3loop.h"
 #include "l3mdct.h"
-#include "layer3.h"
+#include "shine.h"
 #include "tables.h"
 #include "types.h"
 

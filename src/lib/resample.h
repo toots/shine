@@ -1,7 +1,7 @@
 #ifndef RESAMPLE_H
 #define RESAMPLE_H
 
-#include "layer3.h"
+#include "shine.h"
 
 #include <stdint.h>
 

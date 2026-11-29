@@ -3,7 +3,7 @@
  * decoders take the encoder delay and end padding from the extension. */
 
 #include "info.h"
-#include "layer3.h"
+#include "shine.h"
 #include "tables.h"
 #include "types.h"
 

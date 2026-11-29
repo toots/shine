@@ -7,7 +7,7 @@
 #include "huffman.h"
 #include "l3bitstream.h"
 #include "l3loop.h"
-#include "layer3.h"
+#include "shine.h"
 #include "types.h"
 
 /*

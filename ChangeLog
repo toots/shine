@@ -22,6 +22,9 @@ New:
   precomputed and shared between encoders, about 50 KB less per encoder.
 
 Breaking changes (API and ABI):
+* The header is `shine/shine.h`. `shine/layer3.h` keeps the 3.x names
+  below, deprecated: 3.x code compiles unchanged, with a warning at each
+  use under GCC and clang, but must be recompiled.
 * Public names are prefixed and config fields spelled out:
   - `MONO`, `STEREO`, `JOINT_STEREO`, `DUAL_CHANNEL` (`enum modes`):
     `SHINE_MONO`, `SHINE_STEREO`, `SHINE_JOINT_STEREO`,
@@ -39,7 +42,7 @@ Breaking changes (API and ABI):
   `shine_encode_buffer_interleaved()` as `const int16_t *`.
 * `shine_initialise()` returns NULL unless `wave.channels` is 1 or 2 and
   `mpeg.mode` is `SHINE_MONO` exactly when it is 1.
-* `layer3.h` can be included from C++.
+* `shine.h` can be included from C++.
 
 Fixed:
 * Invalid streams: the padding bit at 8, 16 and 32 kHz (#39), stuffing bits

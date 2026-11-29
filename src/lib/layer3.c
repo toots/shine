@@ -1,6 +1,6 @@
 /* layer3.c */
 
-#include "layer3.h"
+#include "shine.h"
 #include "bitstream.h"
 #include "info.h"
 #include "l3bitstream.h"

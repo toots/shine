@@ -1,7 +1,7 @@
 /* resample.c: doc/psy/resampling.md §2 to §4. */
 
 #include "resample.h"
-#include "layer3.h"
+#include "shine.h"
 #include "tables.h"
 
 #include <stdlib.h>

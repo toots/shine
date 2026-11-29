@@ -4,7 +4,7 @@
 #include "psy.h"
 #include "kernels_body.h"
 #include "l3loop.h"
-#include "layer3.h"
+#include "shine.h"
 #include "tables.h"
 
 #define ONE PSY_LOG_ONE

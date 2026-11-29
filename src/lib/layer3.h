@@ -1,218 +1,41 @@
+/* The shine 3.x names, deprecated, for code written against 3.x; new code
+ * includes shine.h.
+ *
+ * Each name is a macro for its replacement, warning at each use under GCC and
+ * clang, so `bitr` and `emph` rename every identifier spelled that way and the
+ * 3.x enum tags (`enum modes`, `enum emph`, ...) are not provided. */
+
 #ifndef LAYER3_H
 #define LAYER3_H
 
-#include <stdint.h>
+#include "shine.h"
 
-#ifdef __cplusplus
-extern "C" {
+#if defined(__clang__) || defined(__GNUC__)
+#define SHINE_3X_WARN(message) _Pragma(#message)
+#else
+#define SHINE_3X_WARN(message)
 #endif
 
-/* MPEG versions, as returned by shine_mpeg_version() and
- * shine_check_config(). */
-enum shine_mpeg_version {
-  SHINE_MPEG_I = 3,
-  SHINE_MPEG_II = 2,
-  SHINE_MPEG_25 = 0
-};
+/* clang-format off */
+#define STEREO       SHINE_3X_WARN(GCC warning "STEREO is deprecated: use SHINE_STEREO") SHINE_STEREO
+#define JOINT_STEREO SHINE_3X_WARN(GCC warning "JOINT_STEREO is deprecated: use SHINE_JOINT_STEREO") SHINE_JOINT_STEREO
+#define DUAL_CHANNEL SHINE_3X_WARN(GCC warning "DUAL_CHANNEL is deprecated: use SHINE_DUAL_CHANNEL") SHINE_DUAL_CHANNEL
+#define MONO         SHINE_3X_WARN(GCC warning "MONO is deprecated: use SHINE_MONO") SHINE_MONO
 
-/* The input PCM. */
-typedef struct {
-  int channels; /* 1 or 2 */
-  int samplerate;
-} shine_wave_t;
+#define NONE    SHINE_3X_WARN(GCC warning "NONE is deprecated: use SHINE_EMPHASIS_NONE") SHINE_EMPHASIS_NONE
+#define MU50_15 SHINE_3X_WARN(GCC warning "MU50_15 is deprecated: use SHINE_EMPHASIS_50_15") SHINE_EMPHASIS_50_15
+#define CITT    SHINE_3X_WARN(GCC warning "CITT is deprecated: use SHINE_EMPHASIS_CCITT") SHINE_EMPHASIS_CCITT
 
-enum shine_mode {
-  SHINE_STEREO = 0,
-  SHINE_JOINT_STEREO = 1,
-  SHINE_DUAL_CHANNEL = 2,
-  SHINE_MONO = 3
-};
+#define MPEG_I  SHINE_3X_WARN(GCC warning "MPEG_I is deprecated: use SHINE_MPEG_I") SHINE_MPEG_I
+#define MPEG_II SHINE_3X_WARN(GCC warning "MPEG_II is deprecated: use SHINE_MPEG_II") SHINE_MPEG_II
+#define MPEG_25 SHINE_3X_WARN(GCC warning "MPEG_25 is deprecated: use SHINE_MPEG_25") SHINE_MPEG_25
 
-enum shine_emphasis {
-  SHINE_EMPHASIS_NONE = 0,
-  SHINE_EMPHASIS_50_15 = 1, /* 50/15 microseconds */
-  SHINE_EMPHASIS_CCITT = 3  /* CCITT J.17 */
-};
+#define PCM_MONO   SHINE_3X_WARN(GCC warning "PCM_MONO is deprecated: use 1") 1
+#define PCM_STEREO SHINE_3X_WARN(GCC warning "PCM_STEREO is deprecated: use 2") 2
+#define LAYER_III  SHINE_3X_WARN(GCC warning "LAYER_III is deprecated: Layer III is the only layer") 1
 
-/* Highest quality level. Level 0 runs no psychoacoustic model and is the
- * fastest; level 1 runs the masking model and chooses mid/side coding per
- * frame in joint stereo. */
-#define SHINE_QUALITY_MAX 1
-
-/* The output MP3. */
-typedef struct {
-  enum shine_mode mode; /* SHINE_MONO for one channel */
-  int bitrate;          /* in kbps, see the table below */
-  enum shine_emphasis emphasis;
-  int copyright;
-  int original;
-  int quality; /* 0 to SHINE_QUALITY_MAX, higher is slower; clamped */
-} shine_mpeg_t;
-
-typedef struct {
-  shine_wave_t wave;
-  shine_mpeg_t mpeg;
-} shine_config_t;
-
-/* Tables of supported audio parameters & format.
- *
- * Valid samplerates and bitrates.
- * const int samplerates[9] = {
- *   44100, 48000, 32000, // MPEG-I
- *   22050, 24000, 16000, // MPEG-II
- *   11025, 12000, 8000   // MPEG-2.5
- * };
- *
- * const int bitrates[16][4] = {
- * //  MPEG version:
- * //  2.5, reserved,  II,  I
- *   { -1,  -1,        -1,  -1},
- *   { 8,   -1,         8,  32},
- *   { 16,  -1,        16,  40},
- *   { 24,  -1,        24,  48},
- *   { 32,  -1,        32,  56},
- *   { 40,  -1,        40,  64},
- *   { 48,  -1,        48,  80},
- *   { 56,  -1,        56,  96},
- *   { 64,  -1,        64, 112},
- *   { 80,  -1,        80, 128},
- *   { 96,  -1,        96, 160},
- *   {112,  -1,       112, 192},
- *   {128,  -1,       128, 224},
- *   {144,  -1,       144, 256},
- *   {160,  -1,       160, 320},
- *   { -1,  -1,        -1,  -1}
- *  };
- *
- */
-
-/* Abstract type for the shine encoder handle. */
-typedef struct shine_global_flags *shine_t;
-
-/* Fill in a `shine_mpeg_t` structure with default values. */
-void shine_set_config_mpeg_defaults(shine_mpeg_t *mpeg);
-
-/* Check if a given bitrate is supported by the encoder (see `bitrates` above
- * for a list of acceptable values. */
-int shine_find_bitrate_index(int bitrate, int mpeg_version);
-
-/* Check if a given samplerate is supported by the encoder (see `samplerates`
- * above for a list of acceptable values. */
-int shine_find_samplerate_index(int samplerate);
-
-/* Returns the MPEG version used for the given samplerate index. See above
- * `shine_mpeg_version` for a list of possible values. */
-int shine_mpeg_version(int samplerate_index);
-
-/* Check if a given bitrate and samplerate is supported by the encoder (see
- * `samplerates` and `bitrates` above for a list of acceptable values).
- *
- * Returns -1 on error, mpeg_version on success. */
-int shine_check_config(int samplerate, int bitrate);
-
-/* Pass a pointer to a `shine_config_t` structure and returns an initialized
- * encoder.
- *
- * Configuration data is copied over to the encoder. It is not possible
- * to change its values after initializing the encoder at the moment.
- *
- * Checking for valid configuration values is left for the application to
- * implement. You can use the `shine_find_bitrate_index` and
- * `shine_find_samplerate_index` functions or the `bitrates` and
- * `samplerates` arrays above to check those parameters. `wave.channels` must
- * be 1 or 2, with `mpeg.mode` SHINE_MONO exactly when it is 1.
- *
- * This function returns NULL on an invalid configuration, or if it was not
- * able to allocate memory data for the encoder. */
-shine_t shine_initialise(const shine_config_t *config);
-
-/* Maximum possible value for the function below. */
-#define SHINE_MAX_SAMPLES 1152
-
-/* Returns audio samples expected in each call to `shine_encode_buffer`. */
-int shine_samples_per_pass(shine_t s);
-
-/* Returns the samplerate of the encoded stream. Above quality 0 the encoder
- * converts the input to a lower samplerate when the bitrate is too low for
- * the input's: a call to `shine_encode_buffer` then returns the frames that
- * its samples complete, none or several. */
-int shine_samplerate(shine_t s);
-
-/* Encode audio data. Source data must have `shine_samples_per_pass(s)` audio
- * samples per channels. Mono encoder only expect one channel.
- *
- * Returns a pointer to freshly encoded data while `written` contains the size
- * of available data. This pointer's memory is handled by the library and is
- * only valid until the next call to `shine_encode_buffer` or `shine_close` and
- * may be NULL if no data was written. The samples are not modified. Once the
- * encoder has run out of memory, every call writes nothing.
- *
- * The data is a whole number of frames. Above quality 0 it is not always one:
- * with the bit reservoir a frame is complete only once later frames have
- * been encoded, so a call may return none, or several. */
-unsigned char *shine_encode_buffer(shine_t s, int16_t *const *data,
-                                   int *written);
-
-/* Encode interleaved audio data. Source data must have
- * `shine_samples_per_pass(s)` audio samples per channels. Mono encoder only
- * expect one channel.
- *
- * Returns a pointer to freshly encoded data while `written` contains the size
- * of available data. This pointer's memory is handled by the library and is
- * only valid until the next call to `shine_encode_buffer` or `shine_close` and
- * may be NULL if no data was written. */
-unsigned char *shine_encode_buffer_interleaved(shine_t s, const int16_t *data,
-                                               int *written);
-
-/* Number of samples the encoded stream lags the input by, before any decoder
- * delay, at the samplerate of the encoded stream (`shine_samplerate`). */
-int shine_encoder_delay(shine_t s);
-
-/* Drain the encoder and return all remaining data. Encodes silence until the
- * last input sample has passed through the filterbank and the decoder delay,
- * so callers tracking the real input length should trim the excess at the
- * end. Should be called once, before closing the encoder.
- *
- * The returned pointer follows the same rules as `shine_encode_buffer`. */
-unsigned char *shine_flush(shine_t s, int *written);
-
-/* The format `shine_info_frame` names by default: FFmpeg, GStreamer and
- * Firefox read the encoder delay and padding only from the LAME format. */
-#define SHINE_INFO_FORMAT "LAME"
-
-/* Returns an Info frame in the LAME format: a silent frame holding a Xing
- * header and LAME's extension, from which decoders take the encoder delay
- * and, once the stream is flushed, its frame count, length, seek table and
- * end padding, for gapless playback. Write it before the first frame, then
- * again over it after `shine_flush`: both calls return the same number of
- * bytes. Before `shine_flush` it holds the encoder delay only, and decoders
- * such as FFmpeg play it as a frame of silence: an output that cannot seek is
- * better off without it.
- *
- * `format` is the name the extension starts with, at most 9 characters, or
- * NULL for SHINE_INFO_FORMAT. `samples` is the input length per channel,
- * without the zero padding of the last call to `shine_encode_buffer`, or 0 to
- * count every sample passed.
- *
- * The returned pointer is valid until the next call to this function or
- * `shine_close`. */
-unsigned char *shine_info_frame(shine_t s, const char *format, long samples,
-                                int *written);
-
-/* As `shine_initialise`, but encodes at `samplerate`, at most the input's
- * (`config->wave.samplerate`), converting the input when lower. Above
- * quality 0 `shine_initialise` lowers the rate at low bitrates per channel
- * (doc/psy/resampling.md §1): pass the input's rate to keep it, for a
- * stream whose rate is fixed. Returns NULL when either rate and the bitrate
- * are not a valid pair, or the rate is above the input's. */
-shine_t shine_initialise_at(const shine_config_t *config, int samplerate);
-
-/* Close an encoder, freeing all associated memory. Encoder handler is not
- * valid after this call. */
-void shine_close(shine_t s);
-
-#ifdef __cplusplus
-}
-#endif
+#define bitr SHINE_3X_WARN(GCC warning "bitr is deprecated: use bitrate") bitrate
+#define emph SHINE_3X_WARN(GCC warning "emph is deprecated: use emphasis") emphasis
+/* clang-format on */
 
 #endif

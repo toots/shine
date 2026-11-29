@@ -24,7 +24,7 @@
 #endif
 
 /* Required headers from libshine. */
-#include "layer3.h"
+#include "shine.h"
 
 /* Local header */
 #include "main.h"
