@@ -4,7 +4,7 @@
 #include "shine.h"
 
 shine_t shine_js_init(int channels, int samplerate, int mode, int bitrate,
-                      int quality) {
+                      int quality, int resample) {
   shine_config_t config;
 
   shine_set_config_mpeg_defaults(&config.mpeg);
@@ -14,5 +14,7 @@ shine_t shine_js_init(int channels, int samplerate, int mode, int bitrate,
   config.mpeg.bitrate = bitrate;
   config.mpeg.quality = quality;
 
-  return shine_initialise(&config);
+  return resample ? shine_initialise_at(&config,
+                                        shine_recommended_samplerate(&config))
+                  : shine_initialise(&config);
 }

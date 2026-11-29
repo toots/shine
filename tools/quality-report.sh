@@ -57,6 +57,9 @@ shineenc=${SHINEENC:-./shineenc}
 peaq=${PEAQ:-$(command -v peaq || true)}
 command -v ffmpeg >/dev/null || { echo "ffmpeg is required" >&2; exit 2; }
 [ -x "$shineenc" ] || { echo "$shineenc is not executable" >&2; exit 2; }
+# The model is measured at the samplerate it recommends: -r, on builds that
+# do not convert by default.
+resample=$("$shineenc" -h 2>/dev/null | grep -q '^ -r ' && echo -r)
 if [ -z "$qualities" ]; then
   max=$("$shineenc" -h 2>/dev/null | sed -n 's/.*quality level \[0-\([0-9]*\)\].*/\1/p')
   qualities=$(seq 0 "${max:-0}")
@@ -177,7 +180,7 @@ for path in "$@"; do
 
   for bitrate in $bitrates; do
     for quality in $qualities; do
-      if "$shineenc" -q $stereo -Q "$quality" -b "$bitrate" "$work/item.wav" \
+      if "$shineenc" -q $stereo $resample -Q "$quality" -b "$bitrate" "$work/item.wav" \
            "$work/out.mp3" >/dev/null 2>&1; then
         measure "shine-q$quality"
       else

@@ -143,11 +143,16 @@ int shine_stream_frame(frame_stream_t *stream, const unsigned char *frame,
 
 unsigned char *shine_stream_take(frame_stream_t *stream, int end,
                                  int *written) {
+  static unsigned char nothing[1];
   int complete = stream->slot;
 
   if (stream->failed) {
+    *written = -1;
+    return nothing;
+  }
+  if (!stream->data) {
     *written = 0;
-    return NULL;
+    return nothing;
   }
   if (end || stream->main == stream->length)
     complete = stream->length;

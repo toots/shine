@@ -94,7 +94,8 @@ const cases = [
     channels: 2,
     stereoMode: StereoMode.JOINT_STEREO,
     quality: 1,
-    options: ["-j", "-Q", "1"],
+    resample: true,
+    options: ["-j", "-Q", "1", "-r"],
   },
 ];
 
@@ -127,6 +128,14 @@ const floatEncoded = Buffer.concat([float.encode([new Float32Array(SAMPLES).fill
 const floatOk = floatEncoded.length > 0;
 if (!floatOk) console.log("FAIL Float32Array input: no output");
 
+// The stream keeps the input's rate unless resampling is asked for.
+const kept = new Shine({ samplerate: 44100, bitrate: 48, channels: 2, quality: 1 });
+const lowered = new Shine({ samplerate: 44100, bitrate: 48, channels: 2, quality: 1, resample: true });
+const rateOk = kept.samplerate === 44100 && lowered.samplerate < 44100;
+if (!rateOk) console.log(`FAIL samplerate: ${kept.samplerate} without resample, ${lowered.samplerate} with`);
+kept.close();
+lowered.close();
+
 // Channels of different lengths are rejected.
 const uneven = new Shine({ samplerate: 44100, bitrate: 128, channels: 2 });
 let unevenOk = false;
@@ -141,4 +150,4 @@ if (!unevenOk) console.log("FAIL channels of different lengths: accepted");
 fs.rmSync(directory, { recursive: true });
 
 console.log(`${passed}/${cases.length} cases passed`);
-process.exit(passed === cases.length && floatOk && unevenOk ? 0 : 1);
+process.exit(passed === cases.length && floatOk && rateOk && unevenOk ? 0 : 1);

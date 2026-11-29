@@ -53,15 +53,17 @@ export class Shine {
     return wasm.shine_check_config(samplerate, bitrate) >= 0;
   }
 
-  constructor({ samplerate, bitrate, channels, stereoMode, quality }) {
+  constructor({ samplerate, bitrate, channels, stereoMode, quality, resample }) {
     if (!wasm) throw new Error("Await Shine.initialized first");
     if (channels !== 1 && channels !== 2) throw new Error("Invalid number of channels");
     if (!Shine.checkConfig(samplerate, bitrate)) throw new Error("Invalid configuration");
 
     const mode = stereoMode ?? (channels === 1 ? StereoMode.MONO : StereoMode.JOINT_STEREO);
 
-    this._handle = wasm.shine_js_init(channels, samplerate, mode, bitrate, quality ?? 1);
+    this._handle = wasm.shine_js_init(channels, samplerate, mode, bitrate, quality ?? 1, resample ? 1 : 0);
     if (!this._handle) throw new Error("Cannot initialise the encoder");
+
+    this.samplerate = wasm.shine_samplerate(this._handle);
 
     this._channels = channels;
     this._samplesPerPass = wasm.shine_samples_per_pass(this._handle);
@@ -80,6 +82,7 @@ export class Shine {
 
   _take(pointer) {
     const size = new DataView(memory()).getInt32(this._written, true);
+    if (size < 0) throw new Error("The encoder failed");
     return new Uint8Array(memory(), pointer, size).slice();
   }
 

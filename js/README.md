@@ -69,9 +69,12 @@ const flushed = shine.close();
 
 `stereoMode` defaults to `MONO` for one channel and `JOINT_STEREO` for two.
 `quality` defaults to 1, which runs the psychoacoustic model: 0 runs none, at
-about three times the speed. At quality 1 and low bitrates the stream has a
-lower samplerate than the input, and a call to `encode` can return no frame,
-or several.
+about three times the speed. At quality 1 a call to `encode` can return no
+frame, or several.
+
+The stream keeps the input's samplerate. `resample: true` encodes at the
+samplerate recommended for the bitrate, lower than the input's at low
+bitrates and better there; `shine.samplerate` gives the stream's.
 
 Upgrading from 1.x
 ------------------

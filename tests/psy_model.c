@@ -2772,7 +2772,7 @@ static void check_stream_failure(void) {
   ok &= shine_stream_frame(&stream, frame, 4, 60, 64) < 0;
   stream.count = 0;
   ok &= shine_stream_frame(&stream, frame, 4, 60, 64) < 0;
-  ok &= shine_stream_take(&stream, 1, &written) == NULL && written == 0;
+  ok &= shine_stream_take(&stream, 1, &written) != NULL && written == -1;
   check(STREAM_FAILURE, ok, "a stream went on after a failed frame");
   free(stream.data);
 }

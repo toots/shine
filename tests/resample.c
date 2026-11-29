@@ -238,9 +238,14 @@ static int check_rate(const rate_case_t *test) {
   config.mpeg.bitrate = test->bitrate;
   config.mpeg.mode = test->channels == 1 ? SHINE_MONO : SHINE_JOINT_STEREO;
   config.mpeg.quality = test->quality;
-  encoder = shine_initialise(&config);
+  if (shine_recommended_samplerate(&config) != test->expected) {
+    printf("FAIL %s: recommended %d Hz, expected %d\n", name,
+           shine_recommended_samplerate(&config), test->expected);
+    return 0;
+  }
+  encoder = shine_initialise_at(&config, shine_recommended_samplerate(&config));
   if (!encoder) {
-    printf("FAIL %s: shine_initialise failed\n", name);
+    printf("FAIL %s: shine_initialise_at failed\n", name);
     return 0;
   }
 
@@ -325,7 +330,8 @@ int main(void) {
     passed += check_rate(&cases[i]);
   }
 
-  /* shine_initialise_at keeps the rate a caller has promised. */
+  /* doc/psy/resampling.md §5: without opting in, the stream keeps the
+   * input's rate even where §1 recommends another. */
   {
     shine_config_t config;
     shine_t s;
@@ -337,11 +343,14 @@ int main(void) {
     config.mpeg.bitrate = 64;
     config.mpeg.quality = 1;
     checked++;
-    s = shine_initialise_at(&config, 44100);
-    if (s && shine_samplerate(s) == 44100 && shine_samples_per_pass(s) == 1152)
+    s = shine_initialise(&config);
+    if (s && shine_samplerate(s) == 44100 &&
+        shine_samples_per_pass(s) == 1152 &&
+        shine_recommended_samplerate(&config) == 32000)
       passed++;
     else
-      printf("FAIL shine_initialise_at(44100) at quality 1 and 64 kbps\n");
+      printf("FAIL shine_initialise at quality 1 and 64 kbps: not at 44100 Hz, "
+             "or 32000 Hz not recommended\n");
     if (s)
       shine_close(s);
   }

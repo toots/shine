@@ -34,15 +34,16 @@ config.mpeg.bitrate = 128;
 if (shine_check_config(config.wave.samplerate, config.mpeg.bitrate) < 0)
   error("Unsupported samplerate/bitrate configuration.");
 
-/* Initiate encoder */
+/* Initiate encoder, at the input's samplerate */
 s = shine_initialise(&config);
 
-/* Number of samples (per channel) to feed the encoder with. */
-int samples_per_pass = shine_samples_per_pass(s);
+/* Or opt in to the samplerate recommended for the bitrate, lower than the
+ * input's at low bitrates: the stream is then at shine_samplerate(s). */
+s = shine_initialise_at(&config, shine_recommended_samplerate(&config));
 
-/* The samplerate of the stream: lower than the input's at low bitrates. A
- * call can then return no frame, or several. */
-int stream_samplerate = shine_samplerate(s);
+/* Number of samples (per channel) to feed the encoder with. A call returns
+ * whole frames: none, one or several. */
+int samples_per_pass = shine_samples_per_pass(s);
 
 /* An Info frame first, for gapless playback: rewritten at the end. */
 long info_offset = tell(outfile);
@@ -185,14 +186,15 @@ test: differences under 5 points on one item say little.
 | | 44.1 kHz stereo 64 kbps | 96 kbps | 128 kbps | 192 kbps | 44.1 kHz mono 64 kbps |
 |---|---|---|---|---|---|
 | `shineenc -Q 0` | 39.9 | 56.0 | 70.9 | 92.2 | 72.8 |
-| `shineenc -Q 1` | 60.7 | 78.1 | 90.1 | 100.0 | 89.1 |
+| `shineenc -Q 1 -r` | 60.7 | 78.1 | 90.1 | 100.0 | 89.1 |
 | LAME 4.0, default | 56.6 | 77.5 | 90.2 | 99.9 | 88.4 |
 | FDK AAC 2.0, AAC-LC | 67.2 | 82.0 | 93.9 | 99.9 | 87.0 |
 | FDK AAC 2.0, HE-AAC | 73.7 | | | | |
 | FFmpeg 9.0 `aac` | 56.8 | 72.3 | 82.9 | 95.6 | 74.3 |
 
 From 192 kbps in stereo and 128 kbps in mono, every MP3 encoder scores within
-a point of 100.
+a point of 100. `-r` encodes at the samplerate the model recommends, 32 kHz
+at 64 kbps stereo; without it the stream keeps the input's rate.
 
 AAC is the newer format: in stereo FDK AAC scores 4 to 6 points above level 1
 up to 128 kbps, and the two are level from 160 kbps (99.1 against 98.9). At

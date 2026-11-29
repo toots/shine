@@ -159,7 +159,7 @@ static int check_golden(const shine_config_t *config, const char *name) {
     char line[256];
 
     copy.mpeg.quality = quality;
-    encoder = shine_initialise(&copy);
+    encoder = shine_initialise_at(&copy, shine_recommended_samplerate(&copy));
     if (!encoder) {
       printf("FAIL %s: shine_initialise failed\n", name);
       return 0;

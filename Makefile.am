@@ -43,7 +43,7 @@ shineenc_LDADD   = libshine.la
 TEST_BINARIES  = tests/config tests/framing tests/flush tests/wave tests/cli \
                  tests/golden tests/level tests/reservoir tests/psy_model \
                  tests/resample tests/kernels tests/info tests/gapless \
-                 tests/compat
+                 tests/compat tests/contract
 check_PROGRAMS = $(TEST_BINARIES)
 # tests/golden under each kernel set.
 TESTS          = $(TEST_BINARIES) tests/golden-sets.sh tests/compat-warnings.sh
@@ -61,6 +61,7 @@ tests_level_SOURCES   = tests/level.c $(TEST_HELPERS)
 tests_reservoir_SOURCES = tests/reservoir.c $(TEST_HELPERS)
 tests_info_SOURCES    = tests/info.c $(TEST_HELPERS)
 tests_gapless_SOURCES = tests/gapless.c $(TEST_HELPERS)
+tests_contract_SOURCES = tests/contract.c $(TEST_HELPERS)
 
 # 3.x code through layer3.h: its deprecation warnings are checked by
 # tests/compat-warnings.sh.
@@ -96,8 +97,8 @@ pkgconfig_DATA = shine.pc
 JS_DIST     = js/dist
 WASM_SOURCES = $(libshine_la_SOURCES) js/src/wrapper.c
 WASM_EXPORTS = malloc free shine_check_config shine_js_init \
-               shine_samples_per_pass shine_encode_buffer shine_flush \
-               shine_close
+               shine_samples_per_pass shine_samplerate shine_encode_buffer \
+               shine_flush shine_close
 
 if HAVE_WASM
 wasm: $(JS_DIST)/shine.wasm $(JS_DIST)/shine_wasm.mjs $(JS_DIST)/shine.mjs

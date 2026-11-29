@@ -1,3 +1,17 @@
+/* Shine, a fixed-point MP3 encoder.
+ *
+ * A caller fills a shine_config_t (shine_set_config_mpeg_defaults, then the
+ * input's rate and channels), opens an encoder with shine_initialise, feeds
+ * it shine_samples_per_pass samples per channel at a time with
+ * shine_encode_buffer, ends with shine_flush and frees it with shine_close.
+ * Each call returns whole frames, none or several.
+ *
+ * Rates and units: the stream is at the input's rate unless the caller opts
+ * in to a lower one with shine_initialise_at and
+ * shine_recommended_samplerate, and shine_samplerate gives it. Samples
+ * passed in, shine_samples_per_pass and the `samples` of shine_info_frame
+ * count at the input's rate; shine_encoder_delay counts at the stream's. */
+
 #ifndef SHINE_H
 #define SHINE_H
 
@@ -132,20 +146,18 @@ shine_t shine_initialise(const shine_config_t *config);
 /* Returns audio samples expected in each call to `shine_encode_buffer`. */
 int shine_samples_per_pass(shine_t s);
 
-/* Returns the samplerate of the encoded stream. Above quality 0 the encoder
- * converts the input to a lower samplerate when the bitrate is too low for
- * the input's: a call to `shine_encode_buffer` then returns the frames that
- * its samples complete, none or several. */
+/* Returns the samplerate of the encoded stream: the input's, unless the
+ * encoder was opened with `shine_initialise_at` at a lower one. */
 int shine_samplerate(shine_t s);
 
 /* Encode audio data. Source data must have `shine_samples_per_pass(s)` audio
  * samples per channels. Mono encoder only expect one channel.
  *
  * Returns a pointer to freshly encoded data while `written` contains the size
- * of available data. This pointer's memory is handled by the library and is
- * only valid until the next call to `shine_encode_buffer` or `shine_close` and
- * may be NULL if no data was written. The samples are not modified. Once the
- * encoder has run out of memory, every call writes nothing.
+ * of available data. This pointer's memory is handled by the library, is
+ * never NULL, and is only valid until the next call to `shine_encode_buffer`
+ * or `shine_close`. The samples are not modified. Once the encoder has failed
+ * (out of memory), `written` is -1 on every call.
  *
  * The data is a whole number of frames. Above quality 0 it is not always one:
  * with the bit reservoir a frame is complete only once later frames have
@@ -157,10 +169,8 @@ unsigned char *shine_encode_buffer(shine_t s, int16_t *const *data,
  * `shine_samples_per_pass(s)` audio samples per channels. Mono encoder only
  * expect one channel.
  *
- * Returns a pointer to freshly encoded data while `written` contains the size
- * of available data. This pointer's memory is handled by the library and is
- * only valid until the next call to `shine_encode_buffer` or `shine_close` and
- * may be NULL if no data was written. */
+ * Returns data as `shine_encode_buffer` does: whole frames, none or several,
+ * and -1 written once the encoder has failed. */
 unsigned char *shine_encode_buffer_interleaved(shine_t s, const int16_t *data,
                                                int *written);
 
@@ -171,7 +181,7 @@ int shine_encoder_delay(shine_t s);
 /* Drain the encoder and return all remaining data. Encodes silence until the
  * last input sample has passed through the filterbank and the decoder delay,
  * so callers tracking the real input length should trim the excess at the
- * end. Should be called once, before closing the encoder.
+ * end. Call it once, before closing the encoder: later calls write nothing.
  *
  * The returned pointer follows the same rules as `shine_encode_buffer`. */
 unsigned char *shine_flush(shine_t s, int *written);
@@ -199,12 +209,17 @@ unsigned char *shine_flush(shine_t s, int *written);
 unsigned char *shine_info_frame(shine_t s, const char *format, long samples,
                                 int *written);
 
+/* The samplerate a stream of this configuration is best encoded at: lower
+ * than the input's at low bitrates per channel above quality 0
+ * (doc/psy/resampling.md §1), the input's otherwise. Pass it to
+ * `shine_initialise_at` to opt in to the conversion. */
+int shine_recommended_samplerate(const shine_config_t *config);
+
 /* As `shine_initialise`, but encodes at `samplerate`, at most the input's
- * (`config->wave.samplerate`), converting the input when lower. Above
- * quality 0 `shine_initialise` lowers the rate at low bitrates per channel
- * (doc/psy/resampling.md §1): pass the input's rate to keep it, for a
- * stream whose rate is fixed. Returns NULL when either rate and the bitrate
- * are not a valid pair, or the rate is above the input's. */
+ * (`config->wave.samplerate`), converting the input when lower: a call to
+ * `shine_encode_buffer` then returns the frames that its samples complete,
+ * none or several. Returns NULL when either rate and the bitrate are not a
+ * valid pair, or the rate is above the input's. */
 shine_t shine_initialise_at(const shine_config_t *config, int samplerate);
 
 /* Close an encoder, freeing all associated memory. Encoder handler is not

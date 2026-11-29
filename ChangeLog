@@ -5,12 +5,19 @@ New:
   `mpeg.quality`, 0 to `SHINE_QUALITY_MAX` (1), default 1; `shineenc -Q`;
   `quality` in the JavaScript package. Quality 1 adds masking thresholds,
   noise allocation, the bit reservoir, short blocks, M/S per frame, and a
-  lowpass and resampling at low bitrates (`shine_samplerate()`,
-  `shine_initialise_at()`). At quality 1 a call returns zero or more whole
+  lowpass at low bitrates. At quality 1 a call returns zero or more whole
   frames, and the encoder delay is 784 samples. Quality 0 runs none of it.
   (#26, #27)
+* Opt-in resampling at low bitrates, which the model is tuned for:
+  `shine_recommended_samplerate()` with `shine_initialise_at()`,
+  `shineenc -r`, `resample` in the JavaScript package.
+  `shine_initialise()` keeps the input's samplerate; `shine_samplerate()`
+  gives the stream's.
 * `shine_flush()` drains the filterbank: streams no longer end 1057 samples
-  short. `shine_encoder_delay()` gives the delay.
+  short. `shine_encoder_delay()` gives the delay. A second call writes
+  nothing.
+* The returned data pointer is never NULL, and `written` is -1 on every call
+  once the encoder has failed (out of memory), where it was 0.
 * Gapless playback: `shine_info_frame()` returns an Info frame in the LAME
   format (a Xing header with LAME's extension), the one FFmpeg, GStreamer
   and Firefox read the encoder delay, length and end padding from. shineenc

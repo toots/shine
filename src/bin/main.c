@@ -37,6 +37,7 @@ int quiet = 0;
 int _verbose = 0;
 int stereo = SHINE_JOINT_STEREO;
 int force_mono = 0;
+int resample = 0;
 const char *info_format = NULL;
 
 int verbose() { return _verbose; }
@@ -77,6 +78,8 @@ static void print_usage() {
          "               mode without the psychoacoustic model, at lower\n"
          "               quality, for devices too slow for 1\n",
          SHINE_QUALITY_MAX);
+  printf(" -r            encode at the samplerate recommended for the\n"
+         "               bitrate, lower than the input's at low bitrates\n");
   printf(" -T <name>     set the format name of the Info frame, default %s\n",
          SHINE_INFO_FORMAT);
   printf(" -q            quiet mode\n");
@@ -124,6 +127,10 @@ static int parse_command(int argc, char **argv, shine_config_t *config) {
       if (++i == argc)
         return 0;
       config->mpeg.quality = atoi(argv[i]);
+      break;
+
+    case 'r':
+      resample = 1;
       break;
 
     case 'T':
@@ -248,7 +255,9 @@ int main(int argc, char **argv) {
     config.mpeg.mode = SHINE_MONO;
 
   /* Initiate encoder */
-  s = shine_initialise(&config);
+  s = resample
+          ? shine_initialise_at(&config, shine_recommended_samplerate(&config))
+          : shine_initialise(&config);
   if (s == NULL)
     error("Could not initialise the encoder.");
 

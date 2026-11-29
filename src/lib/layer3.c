@@ -1,6 +1,5 @@
 /* layer3.c */
 
-#include "shine.h"
 #include "bitstream.h"
 #include "info.h"
 #include "l3bitstream.h"
@@ -9,6 +8,7 @@
 #include "l3subband.h"
 #include "psy.h"
 #include "resample.h"
+#include "shine.h"
 #include "tables.h"
 #include "types.h"
 
@@ -87,8 +87,8 @@ int shine_samples_per_pass(shine_t s) {
 
 int shine_samplerate(shine_t s) { return s->wave.samplerate; }
 
-/* doc/psy/resampling.md §1: the rate the configuration is encoded at. */
-static int encoding_rate(const shine_config_t *config) {
+/* doc/psy/resampling.md §1. */
+int shine_recommended_samplerate(const shine_config_t *config) {
   if (config->mpeg.quality < 1)
     return config->wave.samplerate;
   return shine_resample_rate(
@@ -130,11 +130,7 @@ static void resampling_close(shine_global_config *config) {
 }
 
 shine_global_config *shine_initialise(const shine_config_t *pub_config) {
-  if (shine_check_config(pub_config->wave.samplerate,
-                         pub_config->mpeg.bitrate) < 0 ||
-      pub_config->wave.channels < 1 || pub_config->wave.channels > 2)
-    return NULL;
-  return shine_initialise_at(pub_config, encoding_rate(pub_config));
+  return shine_initialise_at(pub_config, pub_config->wave.samplerate);
 }
 
 /* Compute default encoding values. */
@@ -280,7 +276,7 @@ static void shine_encode_frame(shine_global_config *config, int stride) {
   /* write the frame, then lay it out in the stream */
   shine_format_bitstream(config);
   shine_flush_bit_stream(&config->bs);
-  /* A failure stops the stream: shine_stream_take returns nothing more. */
+  /* A failure stops the stream: shine_stream_take writes -1 from then on. */
   if (shine_stream_frame(&config->stream, config->bs.data,
                          config->sideinfo_len / 8,
                          config->bs.data_position - config->sideinfo_len / 8,
@@ -296,7 +292,8 @@ static unsigned char *take_frames(shine_global_config *config, int end,
                                   int *written) {
   unsigned char *data = shine_stream_take(&config->stream, end, written);
 
-  config->music_crc = shine_info_crc(config->music_crc, data, *written);
+  if (*written > 0)
+    config->music_crc = shine_info_crc(config->music_crc, data, *written);
   config->flushed |= end;
   return data;
 }
@@ -410,6 +407,9 @@ unsigned char *shine_flush(shine_global_config *config, int *written) {
   int frames =
       (shine_encoder_delay(config) + MP3_DECODER_DELAY + samples_per_pass - 1) /
       samples_per_pass;
+
+  if (config->flushed)
+    return take_frames(config, 1, written);
 
   if (config->resampler) {
     flush_resampled(config, shine_encoder_delay(config) + MP3_DECODER_DELAY);

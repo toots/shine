@@ -30,6 +30,8 @@ shift $((OPTIND - 1))
 [ $# -gt 0 ] || { echo "usage: $0 [-b bitrates] [-q levels] [-t seconds] item.wav..." >&2; exit 2; }
 
 encoder=${SHINEENC:-./shineenc}
+# As tools/quality-report.sh: at the recommended samplerate where -r exists.
+resample=$("$encoder" -h 2>/dev/null | grep -q '^ -r ' && echo -r)
 work=$(mktemp -d) || exit 1
 trap 'rm -rf "$work"' EXIT
 
@@ -63,7 +65,7 @@ for item; do
     for level in $levels; do
       best= rss=
       for run in 1 2 3; do
-        set -- $(measure "$encoder" -q -Q "$level" -b "$kbps" "$input" "$work/out.mp3")
+        set -- $(measure "$encoder" -q $resample -Q "$level" -b "$kbps" "$input" "$work/out.mp3")
         [ -s "$work/out.mp3" ] || continue 2
         if [ -z "$best" ] || [ "$(echo "$1 < $best" | bc)" = 1 ]; then best=$1; fi
         rss=$2

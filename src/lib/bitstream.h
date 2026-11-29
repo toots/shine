@@ -50,7 +50,7 @@ int shine_stream_frame(frame_stream_t *stream, const unsigned char *frame,
                        int header_bytes, int main_bytes, int slot_bytes);
 
 /* The complete slots not returned yet, or every slot begun when ending the
- * stream; NULL and nothing written once a frame has failed. */
+ * stream; never NULL, with -1 written once a frame has failed. */
 unsigned char *shine_stream_take(frame_stream_t *stream, int end, int *written);
 
 int shine_open_bit_stream(bitstream_t *bs, const int size);
