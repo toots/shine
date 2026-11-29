@@ -114,7 +114,8 @@ main data used is filled with zero bytes.
 
 An encoder that cannot lay out a frame, out of memory for instance, MUST
 end the stream with the last complete slot: the `main_data_begin` of every
-later frame counts the bytes of the missing one.
+later frame counts the bytes of the missing one. Every call after the
+failure MUST report it, distinctly from a call that returns no bytes yet.
 
 ## 5. Determinism
 

@@ -4,18 +4,23 @@ At a low bitrate per channel the lowpass
 ([bandwidth.md](bandwidth.md)) leaves the top of the spectrum empty. A
 stream at a lower sample rate codes the same band with narrower lines and
 scalefactor bands, shorter frames in time per bit of side information, and
-no lines spent on silence. The encoder therefore chooses the rate of the
-stream from the bitrate, and converts the input to it. The caller gives the
-rate of its input and nothing else.
+no lines spent on silence. The encoder therefore recommends a rate for the
+stream from the bitrate, and converts the input to it when the caller asks
+for that rate.
+
+The conversion is opt-in: a stream at another rate than the input's breaks
+every caller that declares the output format from the input's, such as a
+container or a framework that fixes the rate before encoding. Without it
+the stream is at the input's rate, at the quality the lowpass alone gives.
 
 The lowest quality level does not convert: its stream is at the input's
 rate.
 
-## 1. The encoding rate
+## 1. The recommended rate
 
 With `f_c` the cutoff of the bitrate per channel
 ([bandwidth.md](bandwidth.md) §1, before its Nyquist rule) and `fs_in` the
-input's rate, the encoding rate `fs` MUST be the lowest MPEG rate from
+input's rate, the recommended rate `fs` MUST be the lowest MPEG rate from
 `RESAMPLE_MIN_RATE` = 16 kHz up (16, 22.05, 24, 32, 44.1, 48 kHz) such that
 
 ```
@@ -124,6 +129,11 @@ calls.
 - The converted samples are queued and encoded as frames complete. A call
   returns the frames that are finished, none or several, as the bit
   reservoir already implies.
+- `shine_recommended_samplerate` gives the rate of §1 for a
+  configuration, the input's at the lowest quality level.
+- `shine_initialise` MUST encode at the input's rate.
+- `shine_initialise_at` encodes at a rate the caller gives, at most the
+  input's: the rate of §1 opts in to the conversion.
 - `shine_samplerate` gives `fs`, the rate of the stream.
 - `shine_encoder_delay` is in samples of the stream, and counts `Z` more
   when the encoder converts.
@@ -131,9 +141,6 @@ calls.
   the encoder and a decoder, is in a frame.
 - `shine_check_config` is unchanged: it validates a rate and a bitrate as a
   stream.
-- `shine_initialise_at` encodes at a rate the caller gives, at most the
-  input's, instead of the rate of §1. A caller that has promised a stream
-  rate passes the input's rate and gets no conversion.
 
 ## 6. Tests
 
