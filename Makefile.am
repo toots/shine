@@ -1,4 +1,4 @@
-EXTRA_DIST = ChangeLog README.md README.old libshine.sym js tests/golden.txt \
+EXTRA_DIST = ChangeLog README.md README.old libshine.sym js doc tests/golden.txt \
              tests/wasm.mjs tests/golden-sets.sh tests/compat-warnings.sh tools/generate_tables.c tools/generate_psy_tables.c \
              tools/check-no-float.sh tools/quality-report.sh tools/compare_pcm.c \
              tools/quality-gate.sh tools/quality-corpus.sh \
