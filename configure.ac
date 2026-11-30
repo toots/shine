@@ -3,6 +3,11 @@ AM_INIT_AUTOMAKE([subdir-objects])
 LT_INIT
 AC_CONFIG_MACRO_DIR([m4])
 
+AC_ARG_ENABLE([shineenc],
+  [AS_HELP_STRING([--disable-shineenc], [skip building and installing shineenc])],
+  [], [enable_shineenc=yes])
+AM_CONDITIONAL([BUILD_SHINEENC], [test "$enable_shineenc" != no])
+
 dnl WebAssembly build, for the JavaScript package. Independent of CC: it needs
 dnl a clang with the wasm32 target, wasm-ld and a wasi-libc sysroot.
 AC_ARG_ENABLE([wasm],
