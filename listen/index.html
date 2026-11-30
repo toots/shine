@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shine 4.0 listening test</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg: #eef1f4; --surface: #ffffff; --line: #cfd6de; --fg: #17202b; --muted: #586575;
+    --lamp: #b25e00; --lamp-ground: #fff1dc; --done: #0f6e63; --key: #e3e8ee;
+    --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11161c; --surface: #19212b; --line: #2e3a48; --fg: #e4e9ef; --muted: #95a3b3;
+      --lamp: #ffb347; --lamp-ground: #3a2a10; --done: #4fc3b2; --key: #232e3b;
+      color-scheme: dark;
+    }
+  }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg); font: 400 15px/1.5 var(--sans);
+    padding-block: 2rem 4rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  [hidden] { display: none !important; }
+  .page { max-width: 60rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+  h1 { font: 600 1.6rem/1.2 var(--sans); margin: 0; text-wrap: balance; }
+  h2 { font: 600 1.15rem var(--sans); margin: 0; }
+  .lede { max-width: 65ch; color: var(--muted); margin: 0; }
+  .how { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 0; padding: 0; list-style: none;
+         font: 400 .85rem/1.4 var(--mono); color: var(--muted); }
+  .how b { color: var(--fg); font-weight: 500; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .who { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+  .who label { font-weight: 500; }
+  .who .again { font-weight: 400; color: var(--muted); max-width: 40ch; }
+  .who input { font: inherit; padding: .45rem .6rem; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; width: 16rem; max-width: 100%; }
+
+  .trials { display: flex; flex-direction: column; gap: .75rem; }
+  .trial { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1rem;
+           display: grid; gap: 1rem 1.5rem; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); align-items: start; }
+  .trial[data-done="1"] { border-color: var(--done); }
+  .id { display: flex; flex-direction: column; gap: .25rem; }
+  .num { font: 500 .75rem var(--mono); letter-spacing: .08em; color: var(--muted); }
+  .trial[data-done="1"] .num { color: var(--done); }
+  .name { font-weight: 600; }
+  .fmt, .ask { font: 400 .8rem var(--mono); color: var(--muted); }
+  .bench { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+  .row, .scale { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) 2.6rem; gap: .75rem; align-items: center; }
+  .key { font: 500 .9rem var(--mono); padding: .5rem .6rem; background: var(--key); color: var(--fg);
+         border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+  .key.stop { justify-self: start; color: var(--muted); }
+  .key[aria-pressed="true"] { background: var(--lamp-ground); border-color: var(--lamp); color: var(--lamp); }
+  .key:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  input[type=range] { width: 100%; accent-color: var(--lamp); }
+  input[type=range][data-unset] { opacity: .45; }
+  .value { font: 500 .9rem var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+  .scale span { display: flex; justify-content: space-between; font: 400 .7rem var(--mono); color: var(--muted); }
+  .scale i { font-style: normal; }
+  .note { width: 100%; box-sizing: border-box; font: inherit; font-size: .85rem; padding: .4rem .5rem;
+          background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; }
+  .more { margin-top: 1.25rem; display: flex; flex-direction: column; gap: .25rem; }
+  .more p { margin: 0; color: var(--muted); max-width: 65ch; }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1rem;
+           display: flex; flex-direction: column; gap: .75rem; }
+  .progress, .status, .copied { font: 400 .85rem var(--mono); color: var(--muted); }
+  .status[data-state="ok"], .copied { color: var(--done); }
+  .status[data-state="error"] { color: var(--lamp); }
+  .finish { align-self: flex-start; font: 500 .9rem var(--sans); padding: .55rem 1rem; cursor: pointer;
+            background: var(--fg); color: var(--bg); border: 0; border-radius: 4px; }
+  #answers { width: 100%; box-sizing: border-box; min-height: 5rem; font: 400 .8rem/1.5 var(--mono);
+             background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; }
+
+  .results table { border-collapse: collapse; font-variant-numeric: tabular-nums; width: 100%; }
+  .results th, .results td { padding: .4rem .6rem; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .results th:first-child, .results td:first-child { text-align: left; }
+  .results thead th { font: 500 .75rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .results tr.shine td:first-child { font-weight: 600; }
+  .results .ci, .results .f2 { font: 400 .75rem var(--mono); color: var(--muted); }
+  .results .f2 { display: block; }
+  .wrap { overflow-x: auto; }
+  .agree { font: 400 .85rem var(--mono); color: var(--muted); margin: 0; }
+
+  @media (max-width: 760px) { .trial { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top"><h1 id="title"></h1></div>
+  <p class="lede" id="lede"></p>
+  <ul class="how" id="how"></ul>
+  <div class="who"><label for="listener" id="name-label"></label><input id="listener" type="text" maxlength="60" autocomplete="given-name"></div>
+  <div class="who"><label for="email" class="again" id="email-label"></label><input id="email" type="email" maxlength="120" autocomplete="email" placeholder="name@example.com"></div>
+
+  <div class="trials" id="trials"></div>
+
+  <div class="panel">
+    <h2 id="answers-title"></h2>
+    <div class="progress" id="progress"></div>
+    <div class="status" id="status" role="status"></div>
+    <button class="finish" id="finish" type="button"></button>
+    <span class="copied" id="thanks" hidden></span>
+    <div id="fallback" hidden><p class="lede" id="fallback-text"></p><textarea id="answers" readonly></textarea></div>
+  </div>
+
+  <div class="panel results" id="results">
+    <h2 id="results-title"></h2>
+    <p class="lede" id="results-lede"></p>
+    <div class="wrap" id="results-table"></div>
+    <p class="agree" id="results-agree"></p>
+  </div>
+</div>
+
+<script>
+  var API = "https://test-4-0-0.libshine.workers.dev/";
+  var TRIALS = [{"id": "p1", "name": "Soul, 1960s, voice and band", "fmt": "44.1 kHz stereo, 64 kbps", "wide": false, "slots": ["c", "e", "f", "h"]}, {"id": "p2", "name": "Jazz trio", "fmt": "44.1 kHz stereo, 64 kbps", "wide": true, "slots": ["a", "b", "d", "g"]}, {"id": "p3", "name": "Brass band", "fmt": "44.1 kHz mono, 64 kbps", "wide": false, "slots": ["a", "b", "c", "h"]}, {"id": "p4", "name": "Applause", "fmt": "44.1 kHz stereo, 64 kbps", "wide": false, "slots": ["b", "d", "g", "h"]}, {"id": "p5", "name": "Downtempo: flute, congas, ride cymbal", "fmt": "44.1 kHz stereo, 96 kbps", "wide": false, "slots": ["a", "b", "e", "h"]}, {"id": "p6", "name": "Choir", "fmt": "44.1 kHz stereo, 96 kbps", "wide": true, "slots": ["b", "c", "d", "h"]}, {"id": "p7", "name": "Castanets", "fmt": "44.1 kHz stereo, 96 kbps", "wide": false, "slots": ["a", "b", "g", "h"]}, {"id": "p8", "name": "Female voice", "fmt": "44.1 kHz stereo, 96 kbps", "wide": false, "slots": ["a", "b", "g", "h"]}, {"id": "p9", "name": "Claves", "fmt": "44.1 kHz stereo, 128 kbps", "wide": false, "slots": ["a", "b", "f", "g"]}, {"id": "p10", "name": "Gypsy jazz, guitars and violin", "fmt": "44.1 kHz stereo, 128 kbps", "wide": false, "slots": ["b", "c", "g", "h"]}, {"id": "p11", "name": "Brass band", "fmt": "44.1 kHz stereo, 128 kbps", "wide": false, "slots": ["b", "d", "f", "g"]}, {"id": "p12", "name": "Glockenspiel", "fmt": "44.1 kHz stereo, 128 kbps", "wide": true, "slots": ["a", "c", "g", "h"]}, {"id": "p13", "name": "Soul, 1960s, voice and band", "fmt": "44.1 kHz stereo, 32 kbps", "wide": false, "slots": ["b", "c", "g", "h"]}, {"id": "p14", "name": "Female voice", "fmt": "44.1 kHz mono, 32 kbps", "wide": false, "slots": ["b", "c", "e", "g"]}, {"id": "p15", "name": "Downtempo: flute, congas, ride cymbal", "fmt": "44.1 kHz stereo, 48 kbps", "wide": false, "slots": ["a", "c", "e", "f"]}];
+  var LANG = "en";
+  var PER_LISTENER = 8;
+  var T = {
+      title: "Shine 4.0 listening test",
+      lede: "Shine is an open-source MP3 encoder for small and slow devices. Version 4.0 adds a psychoacoustic model: here is how it sounds next to LAME and to AAC (Fraunhofer FDK). Each test plays up to ten seconds of the original and several hidden versions of it, one of which is the original itself. Rate each against the original, 100 for no difference you can hear. The results at the bottom update as people answer.",
+      how: ["<b>ORIG / A / B…</b> switch without losing your place", "<b>Headphones</b>, at your usual volume", "<b>Eight tests</b>, about fifteen minutes. Answers save by themselves"],
+      name: "Your first name", namePh: "So I know who answered",
+      email: "Want to hear about the next round? Leave your email (optional).",
+      test: "TEST", of: "OF", extra: "EXTRA",
+      wide: "Listen to the stereo image too.",
+      scale: ["bad", "poor", "fair", "good", "excellent"],
+      notePh: "Anything you noticed (optional)", stop: "Stop",
+      moreTitle: "More, if you have the time", moreText: "Every extra test helps, even one or two.",
+      answersTitle: "Your answers", nothing: "Nothing to save yet.",
+      progress: function (a, n, x) { return a + " of " + n + " tests done" + (x ? ", plus " + x + " extra" : ""); },
+      saved: "Answers saved at ", failed: "Couldn't save just now.",
+      finish: "I'm done", thanks: "Thanks! Your answers made it, and they are in the results below.",
+      fallback: "Saving didn't work. Copy this text and send it to whoever gave you the link.",
+      resultsTitle: "Results so far",
+      resultsLede: "Mean listener score with its 95% interval, and under it the score the 2f model (PEAQ) predicts for the same clips: the measure the encoder was tuned on. Listeners who rated the hidden original under 90 in more than 15% of their tests are left out, as in MUSHRA.",
+      listeners: function (k, r) { return k + " listener" + (k === 1 ? "" : "s") + (r ? ", " + r + " left out" : ""); },
+      none: "No answers yet: these are the predicted scores alone.", encoder: "Encoder",
+      agree: function (a, n) { return "Listeners and the 2f model rank the encoders in the same order at " + a + " of " + n + " bitrates."; },
+      names: { shine: "shine 4.0", lame: "LAME", aac: "AAC (FDK, LC)", original: "Hidden original" }
+  };
+
+  function $(id) { return document.getElementById(id); }
+  $("title").textContent = T.title; document.title = T.title;
+  $("lede").textContent = T.lede;
+  $("how").innerHTML = T.how.map(function (h) { return "<li>" + h + "</li>"; }).join("");
+  $("name-label").textContent = T.name; $("listener").placeholder = T.namePh;
+  $("email-label").textContent = T.email;
+  $("answers-title").textContent = T.answersTitle; $("finish").textContent = T.finish;
+  $("thanks").textContent = T.thanks; $("fallback-text").textContent = T.fallback;
+  $("results-title").textContent = T.resultsTitle; $("results-lede").textContent = T.resultsLede;
+  $("status").textContent = T.nothing;
+
+  function load(key) { try { return JSON.parse(localStorage.getItem("release-" + key) || "null"); } catch (e) { return null; } }
+  function save(key, value) { try { localStorage.setItem("release-" + key, JSON.stringify(value)); } catch (e) {} }
+  function shuffle(list) {
+    var copy = list.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), swap = copy[i]; copy[i] = copy[j]; copy[j] = swap;
+    }
+    return copy;
+  }
+  function trial(id) { return TRIALS.filter(function (t) { return t.id === id; })[0]; }
+
+  var listenerId = load("id") || (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+  save("id", listenerId);
+  var state = load("state") || {};
+  var layout = load("layout") || {};
+  TRIALS.forEach(function (t) {
+    if (!state[t.id]) state[t.id] = { ratings: {} };
+    if (!layout[t.id]) layout[t.id] = shuffle(t.slots);
+  });
+  save("layout", layout);
+
+  // The trials with the fewest answers so far come first, so the pool fills evenly.
+  function chooseOrder(counts) {
+    var ids = shuffle(TRIALS.map(function (t) { return t.id; }));
+    ids.sort(function (a, b) { return (counts[a] || 0) - (counts[b] || 0); });
+    return ids;
+  }
+
+  var players = {}, playing = null;
+  function audio(id, slot) {
+    var key = id + "-" + slot;
+    if (!players[key]) { players[key] = new Audio("t-" + id + "-" + slot + ".flac"); players[key].loop = true; }
+    return players[key];
+  }
+  function stop() {
+    if (playing) { playing.el.pause(); playing.button.setAttribute("aria-pressed", "false"); playing = null; }
+  }
+  function play(id, slot, button) {
+    var position = playing && playing.id === id ? playing.el.currentTime : 0;
+    var el = audio(id, slot);
+    stop();
+    try { el.currentTime = position; } catch (e) {}
+    el.play().catch(function () {});
+    button.setAttribute("aria-pressed", "true");
+    playing = { id: id, el: el, button: button };
+  }
+
+  function done(t) { return t.slots.every(function (s) { return typeof state[t.id].ratings[s] === "number"; }); }
+
+  function rowHtml(id, slot, letter) {
+    var value = state[id].ratings[slot], set = typeof value === "number";
+    return '<div class="row"><button type="button" class="key" data-slot="' + slot + '" aria-pressed="false">' + letter + "</button>" +
+      '<input type="range" min="0" max="100" step="1" data-slot="' + slot + '" value="' + (set ? value : 50) + '"' +
+      (set ? "" : " data-unset") + ' aria-label="' + letter + '">' +
+      '<span class="value" id="v-' + id + "-" + slot + '">' + (set ? value : "–") + "</span></div>";
+  }
+
+  function addTrial(host, t, label) {
+    var row = document.createElement("section");
+    row.className = "trial"; row.id = "trial-" + t.id;
+    row.innerHTML =
+      '<div class="id"><span class="num">' + label + '</span><span class="name">' + t.name + '</span><span class="fmt">' + t.fmt + "</span>" +
+      (t.wide ? '<span class="ask">' + T.wide + "</span>" : "") + "</div>" +
+      '<div class="bench"><div class="row"><button type="button" class="key" data-slot="ref" aria-pressed="false">ORIG</button>' +
+      '<button type="button" class="key stop" data-slot="">' + T.stop + "</button><span></span></div>" +
+      layout[t.id].map(function (slot, i) { return rowHtml(t.id, slot, "ABCDEFGH"[i]); }).join("") +
+      '<div class="scale"><span></span><span>' + T.scale.map(function (s) { return "<i>" + s + "</i>"; }).join("") + "</span><span></span></div>" +
+      '<input class="note" type="text" maxlength="200" placeholder="' + T.notePh + '"></div>';
+    row.querySelector(".note").value = state[t.id].note || "";
+    row.dataset.done = done(t) ? "1" : "0";
+    host.appendChild(row);
+    row.addEventListener("click", function (event) {
+      var button = event.target.closest(".key");
+      if (!button) return;
+      if (button.dataset.slot) play(t.id, button.dataset.slot, button); else stop();
+    });
+    row.addEventListener("input", function (event) {
+      var el = event.target;
+      if (el.type === "range") {
+        state[t.id].ratings[el.dataset.slot] = Number(el.value);
+        el.removeAttribute("data-unset");
+        $("v-" + t.id + "-" + el.dataset.slot).textContent = el.value;
+      } else if (el.classList.contains("note")) {
+        state[t.id].note = el.value;
+      }
+      row.dataset.done = done(t) ? "1" : "0";
+      save("state", state); render(); schedule();
+    });
+  }
+
+  var order = null;
+  function build(counts) {
+    order = load("order");
+    if (!order || order.length !== TRIALS.length || order.some(function (id) { return !trial(id); })) {
+      order = chooseOrder(counts || {});
+      save("order", order);
+    }
+    var host = $("trials");
+    order.forEach(function (id, position) {
+      if (position === PER_LISTENER) {
+        var head = document.createElement("div");
+        head.className = "more";
+        head.innerHTML = "<h2>" + T.moreTitle + "</h2><p>" + T.moreText + "</p>";
+        host.appendChild(head);
+      }
+      var label = position < PER_LISTENER ? T.test + " " + (position + 1) + " " + T.of + " " + PER_LISTENER
+                                          : T.extra + " " + (position - PER_LISTENER + 1) + " " + T.of + " " + (TRIALS.length - PER_LISTENER);
+      addTrial(host, trial(id), label);
+    });
+    render();
+  }
+
+  var nameBox = $("listener"), emailBox = $("email");
+  nameBox.value = load("name") || ""; emailBox.value = load("email") || "";
+  nameBox.addEventListener("input", function () { save("name", nameBox.value); schedule(); });
+  emailBox.addEventListener("input", function () { save("email", emailBox.value); schedule(); });
+
+  function answers() {
+    var trials = {}, answered = 0, extra = 0;
+    (order || []).forEach(function (id, position) {
+      var s = state[id];
+      trials[id] = { ratings: s.ratings };
+      if (s.note) trials[id].note = s.note;
+      if (done(trial(id))) { if (position < PER_LISTENER) answered++; else extra++; }
+    });
+    return { id: listenerId, name: nameBox.value, answered: answered, of: PER_LISTENER, extra: extra, order: order, trials: trials };
+  }
+  function render() {
+    var a = answers();
+    $("progress").textContent = T.progress(a.answered, a.of, a.extra);
+    $("answers").value = JSON.stringify(a);
+  }
+
+  var timer = null;
+  function send(finished, then) {
+    var body = answers();
+    body.finished = !!finished; body.agent = navigator.userAgent; body.email = emailBox.value.trim(); body.lang = LANG;
+    fetch(API + "api/answers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        $("status").dataset.state = "ok";
+        $("status").textContent = T.saved + new Date().toLocaleTimeString(LANG, { hour: "2-digit", minute: "2-digit" }) + ".";
+        $("fallback").hidden = true;
+        if (then) then();
+      })
+      .catch(function () { $("status").dataset.state = "error"; $("status").textContent = T.failed; $("fallback").hidden = false; });
+  }
+  function schedule() { clearTimeout(timer); timer = setTimeout(function () { send(false); }, 800); }
+  $("finish").addEventListener("click", function () {
+    clearTimeout(timer);
+    send(true, function () { $("thanks").hidden = false; refreshResults(); $("results").scrollIntoView({ behavior: "smooth" }); });
+  });
+
+  function cell(e) {
+    if (!e) return "<td></td>";
+    var f2 = e.f2 == null ? "" : '<span class="f2">2f ' + e.f2.toFixed(0) + "</span>";
+    if (!e.n) return "<td>–" + f2 + "</td>";
+    return "<td>" + e.mean.toFixed(0) + ' <span class="ci">±' + e.ci.toFixed(0) + "</span>" + f2 + "</td>";
+  }
+  function showResults(r) {
+    var encoders = ["shine", "lame", "aac", "original"];
+    $("results-table").innerHTML = (r.kept ? "" : '<p class="lede">' + T.none + "</p>") +
+      "<table><thead><tr><th>" + T.encoder + "</th>" + r.columns.map(function (c) { return "<th>" + c.kbps + " kbps</th>"; }).join("") + "</tr></thead><tbody>" +
+      encoders.filter(function (e) { return r.columns.some(function (c) { return c.encoders[e]; }); }).map(function (e) {
+        return '<tr class="' + e + '"><td>' + T.names[e] + "</td>" + r.columns.map(function (c) { return cell(c.encoders[e]); }).join("") + "</tr>";
+      }).join("") + "</tbody></table>";
+    $("results-lede").textContent = T.resultsLede + " " + T.listeners(r.kept, r.rejected) + ".";
+    $("results-agree").textContent = r.compared ? T.agree(r.agreeing, r.compared) : "";
+  }
+  function refreshResults() {
+    return fetch(API + "api/results").then(function (r) { return r.json(); }).then(function (r) { showResults(r); return r.counts; });
+  }
+
+  // Without the counts the order is random, so the test still runs if the results fail.
+  var fallback = setTimeout(function () { if (!order) build({}); }, 3000);
+  refreshResults().then(function (counts) { clearTimeout(fallback); if (!order) build(counts); },
+                        function () { clearTimeout(fallback); if (!order) build({}); });
+  setInterval(refreshResults, 60000);
+</script>
+</body>
+</html>
