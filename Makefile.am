@@ -34,16 +34,21 @@ libshine_la_LDFLAGS  = -no-undefined -version-info 4:0:0 -export-symbols $(srcdi
 libshine_ladir       = ${prefix}/include/shine
 libshine_la_HEADERS  = src/lib/shine.h src/lib/layer3.h
 
+if BUILD_SHINEENC
 bin_PROGRAMS     = shineenc
 shineenc_SOURCES = src/bin/main.c src/bin/wave.c
 shineenc_LDADD   = libshine.la
+endif
 
 # One program per concern. A new test needs its program here and its
 # _SOURCES line below.
-TEST_BINARIES  = tests/config tests/framing tests/flush tests/wave tests/cli \
+TEST_BINARIES  = tests/config tests/framing tests/flush \
                  tests/golden tests/level tests/reservoir tests/psy_model \
                  tests/resample tests/kernels tests/info tests/gapless \
                  tests/compat tests/contract
+if BUILD_SHINEENC
+TEST_BINARIES += tests/wave tests/cli
+endif
 check_PROGRAMS = $(TEST_BINARIES)
 # tests/golden under each kernel set.
 TESTS          = $(TEST_BINARIES) tests/golden-sets.sh tests/compat-warnings.sh
@@ -123,10 +128,15 @@ $(JS_DIST)/shine.mjs: js/src/shine.mjs
 	@$(MKDIR_P) $(JS_DIST)
 	cp $(srcdir)/js/src/shine.mjs $@
 
+if BUILD_SHINEENC
 check-wasm: wasm shineenc$(EXEEXT)
 	@test -n "$(NODE)" || { echo "check-wasm needs node: rerun configure with NODE set" >&2; exit 1; }
 	SHINEENC='$(abs_top_builddir)/shineenc' SHINE_JS='$(abs_top_builddir)/$(JS_DIST)/shine.mjs' \
 	  $(NODE) $(srcdir)/tests/wasm.mjs
+else
+check-wasm:
+	@echo "check-wasm requires shineenc: rerun configure with --enable-shineenc." >&2; exit 1
+endif
 else
 wasm check-wasm:
 	@echo "No WebAssembly toolchain was found: rerun configure with WASM_CC set to a clang with wasm-ld in its PATH and WASI_SYSROOT to a wasi-libc sysroot." >&2; exit 1
