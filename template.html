@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$pagetitle$</title>
+<style>
+body{margin:0;background:#151515;color:#eaeaea;font-size:16px;line-height:1.5;font-family:Monaco,"Bitstream Vera Sans Mono","Lucida Console",Terminal,monospace}
+.container{width:90%;max-width:1000px;margin:0 auto}
+header{background:rgba(0,0,0,.1);border-bottom:1px dashed #b5e853;padding:20px 0;margin:0 0 40px}
+h1,h2,h3{font-weight:normal;color:#b5e853;letter-spacing:-.03em;margin:0 0 20px}
+header h1{font-size:30px;margin:0 0 0 -40px;font-weight:bold;letter-spacing:-1px;text-shadow:0 0 10px}
+header h1:before{content:"./ ";font-size:24px}
+@media (max-width:1000px){header h1{margin-left:0}}
+header p{font-size:18px;color:#666;margin:0}
+main p>strong:first-child{font-size:18px}
+main h2{font-size:24px;margin-top:40px;text-shadow:0 0 5px}
+p{text-align:justify}
+a{color:#63c0f5;text-decoration:none;text-shadow:0 0 5px rgba(104,182,255,.5)}
+a:hover{text-decoration:underline}
+li{line-height:1.4;list-style-type:"– "}
+code{background:rgba(0,0,0,.9);border:1px solid rgba(255,255,255,.15);padding:0 3px;color:#aa759f;border-radius:2px}
+pre{background:rgba(0,0,0,.9);border:1px solid rgba(255,255,255,.15);padding:10px;color:#b5e853;border-radius:2px;overflow:auto}
+pre code{border:0;padding:0;color:inherit}
+strong{color:#fff}
+img{display:block;max-width:100%;margin:20px auto}
+footer{border-top:1px dashed #b5e853;margin:40px 0 0;padding:20px 0;color:#666}
+</style>
+</head>
+<body>
+<header><div class="container">
+<h1>$pagetitle$</h1>
+<p>A fixed-point MP3 encoder, now with a psychoacoustic model.</p>
+</div></header>
+<main class="container">
+$body$
+</main>
+<footer><div class="container"><a href="https://github.com/toots/shine">github.com/toots/shine</a></div></footer>
+</body>
+</html>

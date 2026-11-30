@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shine 4.0.0 is out</title>
+<style>
+body{margin:0;background:#151515;color:#eaeaea;font-size:16px;line-height:1.5;font-family:Monaco,"Bitstream Vera Sans Mono","Lucida Console",Terminal,monospace}
+.container{width:90%;max-width:1000px;margin:0 auto}
+header{background:rgba(0,0,0,.1);border-bottom:1px dashed #b5e853;padding:20px 0;margin:0 0 40px}
+h1,h2,h3{font-weight:normal;color:#b5e853;letter-spacing:-.03em;margin:0 0 20px}
+header h1{font-size:30px;margin:0 0 0 -40px;font-weight:bold;letter-spacing:-1px;text-shadow:0 0 10px}
+header h1:before{content:"./ ";font-size:24px}
+@media (max-width:1000px){header h1{margin-left:0}}
+header p{font-size:18px;color:#666;margin:0}
+main p>strong:first-child{font-size:18px}
+main h2{font-size:24px;margin-top:40px;text-shadow:0 0 5px}
+p{text-align:justify}
+a{color:#63c0f5;text-decoration:none;text-shadow:0 0 5px rgba(104,182,255,.5)}
+a:hover{text-decoration:underline}
+li{line-height:1.4;list-style-type:"– "}
+code{background:rgba(0,0,0,.9);border:1px solid rgba(255,255,255,.15);padding:0 3px;color:#aa759f;border-radius:2px}
+pre{background:rgba(0,0,0,.9);border:1px solid rgba(255,255,255,.15);padding:10px;color:#b5e853;border-radius:2px;overflow:auto}
+pre code{border:0;padding:0;color:inherit}
+strong{color:#fff}
+img{display:block;max-width:100%;margin:20px auto}
+footer{border-top:1px dashed #b5e853;margin:40px 0 0;padding:20px 0;color:#666}
+</style>
+</head>
+<body>
+<header><div class="container">
+<h1>Shine 4.0.0 is out</h1>
+<p>A fixed-point MP3 encoder, now with a psychoacoustic model.</p>
+</div></header>
+<main class="container">
+<p>Shine is a fixed-point MP3 encoder: it runs on devices without a
+floating-point unit, and it's fast everywhere else too. The last release
+was in 2017, and this one is a big one: shine finally has a
+psychoacoustic model.</p>
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>A psychoacoustic model</strong>, on by default: masking
+thresholds, noise allocation, a bit reservoir, short blocks for
+transients, mid/side stereo decided frame by frame, and a lowpass at low
+bitrates. It's all still fixed point, with no floating point and no libm
+in the library. If you want the details, the whole model is written up
+in <code>doc/psy</code>.</li>
+<li><strong>It holds up against LAME, at about three times the
+speed.</strong> Scored with PEAQ's 2f model on 53 music and speech
+clips, shine gets 60.7 at 64 kbps stereo and LAME (default settings)
+56.6; at 96 kbps it's 78.1 against 77.5, and at 128 kbps 90.1 against
+90.2. On an Apple M5, shine encodes 128 kbps stereo at 425x realtime,
+LAME at 154x. The 64 kbps number uses <code>-r</code>, which lets shine
+drop to a lower samplerate at low bitrates. It's off by default, so the
+stream always keeps the samplerate you give it unless you ask.</li>
+<li><strong>A fast mode</strong> for devices that can't afford the
+model: <code>-Q 0</code> is the original encoder, two to four times
+faster again (1630x on the same machine).</li>
+<li><strong>Gapless playback</strong>: shine writes the same Info frame
+as LAME, which FFmpeg, GStreamer and Firefox know how to read, and
+streams no longer get cut short at the end.</li>
+<li><strong>Faster across the board</strong>, with NEON and AVX2 code
+picked at run time and identical output everywhere.</li>
+<li><strong>Lots of fixes</strong>: invalid streams at some samplerates
+and bitrates, output that was 1 dB too loud, distortion on loud input,
+and different output on ARM and MIPS.</li>
+</ul>
+<h2 id="speed-and-quality">Speed and quality</h2>
+<p><img src="images/speed-dark.svg"
+alt="Encoding speed at 44.1 kHz stereo 128 kbps: shine&#39;s fast mode 1630x, shine 425x, LAME -q 7 310x, FDK AAC-LC 240x, LAME default 154x realtime" /></p>
+<p><img src="images/quality-dark.svg"
+alt="Quality against bitrate at 44.1 kHz stereo, 64 to 192 kbps: shine above LAME at 64 kbps and level with it from 96, FDK AAC-LC highest up to 128 kbps, shine&#39;s fast mode lowest" /></p>
+<h2 id="how-this-was-made">How this was made</h2>
+<p>Most of this release was written with an AI coding assistant. The
+programmer set the direction and the constraints (fixed point, no libm,
+no floating point in the library), reviewed every change, did the
+listening and made the design decisions.</p>
+<p><strong>A clean-room spec.</strong> LAME served as the reference
+model, but its code never reached the encoder. The work ran in three
+passes, each reading only what the previous one wrote: first a
+description of how LAME's psychoacoustic model behaves, then a spec for
+shine written from that description, with MUST/SHOULD/MAY rules, named
+constants and known pitfalls, and finally a fixed-point implementation
+written from the spec alone. The spec lives in <code>doc/psy</code> and
+is complete enough to rebuild the model without the code. It remains the
+source of truth: every later change went into the spec first, then into
+the code.</p>
+<p><strong>Optimization loops.</strong> Quality tuning is automated
+around PEAQ. A special build exposes the model's constants as knobs,
+candidates are screened on a few clips, and the survivors face a gate on
+the full 53-clip corpus: no clip may lose more than 5 points, and the
+mean may not drop. What passes goes into the spec, then into the code,
+and the release build must produce exactly the same streams as the gated
+one. Hundreds of candidates went through this loop, with blind listening
+tests as checkpoints.</p>
+<p>CPU time got a loop of its own. We profiled each encoding step, read
+the assembly the compiler produced for the hot ones, and tried
+vectorization options: compiler flags, loop shapes, intrinsics. An
+option stayed only if it was faster and bit-identical to the reference,
+and was then written directly into the code. The result is a set of NEON
+and AVX2 kernels picked at run time, all matching the portable C version
+bit for bit.</p>
+<p><strong>Tooling.</strong> With an assistant, tooling is cheap to
+build, so we built a lot of it: a quality report and a quality gate that
+score any encoder against LAME and FDK AAC, a speed and memory report,
+per-step profiles, disassembly of the built encoder to see what the
+compiler vectorized, and timed test builds of each vectorization option,
+compared bit for bit against the reference. Add to that a reference
+oracle for the fixed-point model, a check that keeps floating point out
+of the library, golden hashes that pin the output on every architecture,
+diagnosis scripts for block types, bit usage and error spectra, the
+README charts and the blind-test page. CI covers x86, ARM, s390x
+(big-endian), WebAssembly and sanitizers.</p>
+<h2 id="upgrading">Upgrading</h2>
+<p>This release breaks the API and the ABI, so you'll need to recompile.
+The new header is <code>shine/shine.h</code>, and every name is now
+prefixed (<code>SHINE_MONO</code>, <code>mpeg.bitrate</code>, ...). Your
+3.x code should still build as is through <code>shine/layer3.h</code>;
+the compiler will just point out each old name you're using. Everything
+is listed in the ChangeLog.</p>
+<p>The JavaScript package, <code>@toots/shine.js</code>, goes to 2.0.0:
+it's now an ES module compiled to WebAssembly, and it gets the model
+too.</p>
+<h2 id="come-listen">Come listen</h2>
+<p>Those scores come from a model of human hearing, not from people. So
+what do your ears say? There's a blind test that puts shine 4.0 next to
+LAME and AAC (Fraunhofer's FDK) on 15 music and speech clips. The
+results update live, right next to what the model predicted: <a
+href="https://shine-test.feverdreamtv.org/">https://shine-test.feverdreamtv.org/</a></p>
+<p>It's eight short tests, about fifteen minutes with headphones. Every
+answer helps, especially if your ears disagree with the scores.</p>
+<ul>
+<li>Release: <a
+href="https://github.com/toots/shine/releases/tag/4.0.0">https://github.com/toots/shine/releases/tag/4.0.0</a></li>
+<li>Source: <a
+href="https://github.com/toots/shine">https://github.com/toots/shine</a></li>
+<li>npm: <code>npm install @toots/shine.js</code></li>
+</ul>
+</main>
+<footer><div class="container"><a href="https://github.com/toots/shine">github.com/toots/shine</a></div></footer>
+</body>
+</html>
