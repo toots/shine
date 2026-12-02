@@ -227,3 +227,12 @@ oriented. That was around 2006.
 
 You can consult `README.old` and the various source files for more 
 informations on this code.
+
+License
+-------
+
+Shine is free software, distributed under the GNU Library General Public
+License, version 2 or (at your option) any later version. The full text is
+in `COPYING`. The original release shipped that file without naming a
+version, which section 13 of the license reads as any version published by
+the Free Software Foundation.

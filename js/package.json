@@ -30,7 +30,7 @@
     "fixed-point"
   ],
   "author": "Romain Beauxis <toots@rastageeks.org>",
-  "license": "LGPL-2.0-only",
+  "license": "LGPL-2.0-or-later",
   "bugs": {
     "url": "https://github.com/toots/shine/issues"
   },
