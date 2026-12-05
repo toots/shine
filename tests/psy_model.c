@@ -1535,7 +1535,7 @@ static void check_preflag(shine_t e, int gr, int ch, const char *name) {
       (e->mpeg.version == SHINE_MPEG_I || e->mpeg.bitrate <= 40)) {
     for (int b = 11; b < bands->shaped; b++)
       audible += bands->xmin[b] < bands->en[b];
-    expected = audible >= 0.8 * (bands->shaped - 11);
+    expected = 5 * audible >= 4 * (bands->shaped - 11);
   }
   preflag_granules[expected]++;
   check(ALLOCATION_BOUNDS, (int)gi->preflag == expected,
