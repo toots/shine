@@ -106,7 +106,10 @@ WASM_EXPORTS = malloc free shine_check_config shine_js_init \
                shine_flush shine_close
 
 if HAVE_WASM
-wasm: $(JS_DIST)/shine.wasm $(JS_DIST)/shine_wasm.mjs $(JS_DIST)/shine.mjs
+wasm: $(JS_DIST)/shine.wasm $(JS_DIST)/shine_wasm.mjs $(JS_DIST)/shine.mjs js/COPYING
+
+js/COPYING: COPYING
+	cp $(srcdir)/COPYING $@
 
 $(JS_DIST)/shine.wasm: $(WASM_SOURCES) $(noinst_HEADERS) src/lib/shine.h
 	@$(MKDIR_P) $(JS_DIST)
@@ -145,7 +148,7 @@ endif
 .PHONY: wasm check-wasm
 
 dist-hook:
-	rm -rf $(distdir)/$(JS_DIST) $(distdir)/js/node_modules
+	rm -rf $(distdir)/$(JS_DIST) $(distdir)/js/node_modules $(distdir)/js/COPYING
 
 clean-local:
-	-rm -rf $(JS_DIST)
+	-rm -rf $(JS_DIST) js/COPYING

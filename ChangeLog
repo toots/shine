@@ -1,3 +1,24 @@
+4.0.1 (2026-12-17)
+=====
+Build:
+* `configure --disable-shineenc` builds and installs the library only;
+  `make check` then skips the tests that need `shineenc`. (#60)
+
+Fixed:
+* `tests/psy_model` failed on i386 (x87) in a preflag check: the test now
+  decides with the encoder's integer comparison. The encoder is unchanged.
+  (#61)
+
+License:
+* The README states the license: LGPL version 2 or any later version, as
+  section 13 of `COPYING` provides for a library that names no version.
+  The library and `COPYING` are unchanged.
+
+JavaScript:
+* `@toots/shine.js` 2.0.1: the package metadata said `LGPL-2.0-only`; it
+  now says `LGPL-2.0-or-later`, and the package ships `COPYING`. No code
+  change.
+
 4.0.0 (2026-11-29)
 =====
 New:

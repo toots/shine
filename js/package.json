@@ -1,6 +1,6 @@
 {
   "name": "@toots/shine.js",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Shine fixed-point mp3 encoder, compiled to WebAssembly",
   "type": "module",
   "exports": {
@@ -14,7 +14,8 @@
     "dist/shine.mjs",
     "dist/shine_wasm.mjs",
     "dist/shine.wasm",
-    "libshine.d.ts"
+    "libshine.d.ts",
+    "COPYING"
   ],
   "engines": {
     "node": ">=16"

@@ -87,6 +87,7 @@ tests/*
 !tests/*.mjs
 !tests/*.sh
 js/dist/
+js/COPYING
 !tests/golden.txt
 test-suite.log
 *.lo
