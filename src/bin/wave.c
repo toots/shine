@@ -9,6 +9,7 @@
 /* Local header */
 #include "main.h"
 #include "wave.h"
+#include <limits.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -39,20 +40,26 @@ static uint32_t read_le32(const unsigned char *bytes) {
          (uint32_t)bytes[2] << 16 | (uint32_t)bytes[3] << 24;
 }
 
-void wave_seek(FILE *file, int has_seek, uint32_t bytes) {
-  uint32_t i;
-  if (has_seek == 1)
-    fseek(file, bytes, SEEK_CUR);
-  else {
-    for (i = 0; i < bytes; i++)
-      getc(file);
+static int wave_seek(FILE *file, int has_seek, uint64_t bytes) {
+  if (has_seek == 1) {
+    while (bytes > 0) {
+      long step = bytes > (uint64_t)LONG_MAX ? LONG_MAX : (long)bytes;
+      if (fseek(file, step, SEEK_CUR) != 0)
+        return 0;
+      bytes -= (uint64_t)step;
+    }
+  } else {
+    while (bytes-- > 0)
+      if (getc(file) == EOF)
+        return 0;
   }
+  return 1;
 }
 
 unsigned char wave_get_chunk_header(FILE *file, int has_seek, const char id[4],
                                     riff_chunk_header_t *header) {
   unsigned char found = 0, bytes[8];
-  uint32_t chunk_length;
+  uint64_t chunk_length;
 
   if (verbose())
     fprintf(stderr, "Looking for chunk '%s'\n", id);
@@ -68,7 +75,7 @@ unsigned char wave_get_chunk_header(FILE *file, int has_seek, const char id[4],
     header->length = read_le32(bytes + 4);
 
     /* chunks must be word-aligned, chunk data doesn't need to */
-    chunk_length = header->length + header->length % 2;
+    chunk_length = (uint64_t)header->length + (header->length & 1u);
     if (verbose()) {
       fprintf(stderr, "Found chunk '%.4s', length: %u\n", header->id,
               header->length);
@@ -77,7 +84,8 @@ unsigned char wave_get_chunk_header(FILE *file, int has_seek, const char id[4],
     if (strncmp(header->id, id, 4) == 0)
       return 1;
 
-    wave_seek(file, has_seek, chunk_length);
+    if (!wave_seek(file, has_seek, chunk_length))
+      return 0;
   }
 
   return 1;
@@ -97,7 +105,7 @@ unsigned char wave_open(const char *fname, wave_t *wave, shine_config_t *config,
   unsigned char riff[12], fmt[FMT_CHUNK_SIZE];
   fmt_chunk_t fmt_chunk;
   riff_chunk_header_t fmt_header, data_chunk;
-  uint32_t fmt_length;
+  uint64_t fmt_length;
 
   if (!strcmp(fname, "-")) {
     /* TODO: support raw PCM stream with commandline parameters specifying
@@ -150,9 +158,10 @@ unsigned char wave_open(const char *fname, wave_t *wave, shine_config_t *config,
     error("Unsupported PCM bit depth");
 
   // Skip remaining data.
-  fmt_length = fmt_chunk.length + fmt_chunk.length % 2;
-  if (fmt_length > FMT_CHUNK_SIZE)
-    wave_seek(wave->file, wave->has_seek, fmt_length - FMT_CHUNK_SIZE);
+  fmt_length = (uint64_t)fmt_chunk.length + (fmt_chunk.length & 1u);
+  if (fmt_length > FMT_CHUNK_SIZE &&
+      !wave_seek(wave->file, wave->has_seek, fmt_length - FMT_CHUNK_SIZE))
+    error("Read error");
 
   /* Position the file pointer at the data chunk */
   if (!wave_get_chunk_header(wave->file, wave->has_seek, "data", &data_chunk))
