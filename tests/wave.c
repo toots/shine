@@ -19,6 +19,8 @@ typedef struct {
   int trailing_chunk_bytes;
   int zero_byte_rate;
   int zero_channels; /* in the fmt chunk only */
+  int overflow_junk_chunk;
+  int overflow_fmt_length;
 } wav_t;
 
 static void put_u16(FILE *file, unsigned int value) {
@@ -43,8 +45,13 @@ static int write_wav(const char *path, const wav_t *wav) {
   put_u32(file, wav->data_length_unknown
                     ? UNKNOWN_LENGTH
                     : 4 + 24 + 8 + data_length + 8 + wav->trailing_chunk_bytes);
-  fwrite("WAVEfmt ", 1, 8, file);
-  put_u32(file, 16);
+  fwrite("WAVE", 1, 4, file);
+  if (wav->overflow_junk_chunk) {
+    fwrite("JUNK", 1, 4, file);
+    put_u32(file, UNKNOWN_LENGTH);
+  }
+  fwrite("fmt ", 1, 4, file);
+  put_u32(file, wav->overflow_fmt_length ? UNKNOWN_LENGTH : 16);
   put_u16(file, 1);
   put_u16(file, wav->zero_channels ? 0 : wav->channels);
   put_u32(file, SAMPLERATE);
@@ -206,6 +213,10 @@ int main(void) {
       .channels = 1, .samples = mono, .zero_byte_rate = 1};
   const wav_t zero_channels = {
       .channels = 1, .samples = mono, .zero_channels = 1};
+  const wav_t overflow_junk = {
+      .channels = 1, .samples = mono, .overflow_junk_chunk = 1};
+  const wav_t overflow_fmt = {
+      .channels = 1, .samples = mono, .overflow_fmt_length = 1};
   int passed = 0, checked = 0;
   unsigned int seed = 1;
 
@@ -229,6 +240,10 @@ int main(void) {
   passed += check("zero-byte-rate", "", &zero_byte_rate, &plain, SHINE_MONO);
   checked++;
   passed += check_rejected("zero-channels", &zero_channels);
+  checked++;
+  passed += check_rejected("overflow-junk-chunk", &overflow_junk);
+  checked++;
+  passed += check_rejected("overflow-fmt-length", &overflow_fmt);
 
   printf("%d/%d cases passed\n", passed, checked);
   return passed == checked && checked > 0 ? 0 : 1;
