@@ -277,7 +277,7 @@ static void encodeQuadruples(bitstream_t *bs, const struct huffcodetab *h,
                              const int *ix, const int32_t *xr, int start,
                              int end) {
   for (int i = start; i < end; i += 4) {
-    unsigned p = ix[i] + (ix[i + 1] << 1) + (ix[i + 2] << 2) + (ix[i + 3] << 3);
+    unsigned p = (ix[i] << 3) + (ix[i + 1] << 2) + (ix[i + 2] << 1) + ix[i + 3];
     unsigned length = h->hlen[p] + is_nonzero(ix[i]) + is_nonzero(ix[i + 1]) +
                       is_nonzero(ix[i + 2]) + is_nonzero(ix[i + 3]);
     uint64_t code = h->table[p];
