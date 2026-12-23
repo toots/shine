@@ -1,11 +1,14 @@
 /* Output level: tones encoded by the library and decoded by FFmpeg come out
  * at the input level, after the encoder's delay. At quality 1, tones across the
  * spectrum check that scalefactors are decoded with the amplification they were
- * encoded with (doc/psy/tests.md §1). Skipped when ffmpeg is not in the PATH.
+ * encoded with (doc/psy/tests.md §1). White noise at a low bitrate checks the
+ * order of the count1 quadruples, which hold nearly all of its lines. Skipped
+ * when ffmpeg is not in the PATH.
  */
 
 #include "helpers.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,12 +17,14 @@
 /* The largest encoder delay of a quality level, for buffer sizes. */
 #define MAX_DECODED_DELAY (2048 + MP3_DECODER_DELAY)
 #define TOLERANCE 0.01
+#define NOISE_TOLERANCE 0.1
 
 typedef struct {
   int samplerate, bitrate;
   enum shine_mode mode;
   int quality;
-  int64_t step; /* tone frequency, step / 65536 / (2 pi) * samplerate */
+  int64_t step; /* tone frequency, step / 65536 / (2 pi) * samplerate; 0 for
+                 * white noise */
 } level_case_t;
 
 /* Magic circle oscillator, as in tests/golden.c. */
@@ -32,6 +37,13 @@ static void tone(int16_t *samples, long count, int channels, int64_t step) {
     for (int c = 0; c < channels; c++)
       samples[i * channels + c] = (int16_t)y;
   }
+}
+
+static void white_noise(int16_t *samples, long count, int channels) {
+  unsigned int seed = 1;
+
+  for (long i = 0; i < count * channels; i++)
+    samples[i] = noise(&seed) / 2;
 }
 
 /* Least squares gain of decoded against input, on the first channel, away
@@ -87,7 +99,10 @@ static int check_level(const level_case_t *test) {
   }
 
   /* -6 dBFS. */
-  tone(samples, count, channels, test->step);
+  if (test->step)
+    tone(samples, count, channels, test->step);
+  else
+    white_noise(samples, count, channels);
   encode_samples(encoder, channels, samples, count, &stream);
 
   file = fopen("level.mp3", "wb");
@@ -115,7 +130,7 @@ static int check_level(const level_case_t *test) {
   }
 
   gain = fit_gain(samples, count, channels, decoded, decoded_count, delay);
-  if (gain < 1 - TOLERANCE || gain > 1 + TOLERANCE) {
+  if (fabs(gain - 1) > (test->step ? TOLERANCE : NOISE_TOLERANCE)) {
     printf("FAIL %s: decoded level is %.4f times the input\n", name, gain);
     goto end;
   }
@@ -157,6 +172,7 @@ int main(void) {
       {44100, 64, SHINE_JOINT_STEREO, 1, 10294},
       {44100, 96, SHINE_JOINT_STEREO, 1, 10294},
       {48000, 48, SHINE_MONO, 1, 10294},
+      {44100, 64, SHINE_MONO, 0, 0},
   };
   const int count = sizeof(cases) / sizeof(*cases);
   int passed = 0;

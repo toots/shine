@@ -489,7 +489,7 @@ static int nonzero_end(const int ix[GRANULE_SIZE], int end) {
   return i;
 }
 
-/* The bits of quadruple p = v + 2w + 4x + 8y, its sign bits included: table
+/* The bits of quadruple p = 8v + 4w + 2x + y, its sign bits included: table
  * 32 (shine_huffman_table[32].hlen) in the low half, table 33, whose codes
  * all have 4 bits, in the high half. A granule has at most 144 quadruples
  * of at most 10 bits. */
@@ -514,7 +514,7 @@ static int count1_region(int ix[GRANULE_SIZE], int end, gr_info *cod_info) {
     if ((quad[0] | quad[1] | quad[2] | quad[3]) > 1)
       break;
     sums +=
-        count1_cost[quad[0] + (quad[1] << 1) + (quad[2] << 2) + (quad[3] << 3)];
+        count1_cost[(quad[0] << 3) + (quad[1] << 2) + (quad[2] << 1) + quad[3]];
   }
   cod_info->count1 = count1;
   cod_info->big_values = (unsigned int)i >> 1;

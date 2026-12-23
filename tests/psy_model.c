@@ -1608,7 +1608,7 @@ static int count1_bits(const int *ix, int begin, int end, unsigned select) {
     unsigned p = 0;
 
     for (int k = 0; k < 4; k++) {
-      p |= (unsigned)(ix[i + k] != 0) << k;
+      p |= (unsigned)(ix[i + k] != 0) << (3 - k);
       bits += ix[i + k] != 0;
     }
     bits += h->hlen[p];
